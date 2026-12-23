@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Judge’s Call: UIL Oral Interp</title>
+<meta name="claude:search" content="A practice game for new UIL Prose and Poetry judges. Players answer scenario questions about Category A and B rules and ballots, see an explanation after each, and get a score. Includes a short category cheat sheet.">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#ededed;--ink:#23425a;--card:#fff;--ok:#1f6b45;--no:#9c3328;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#15232f;--ink:#e8eef2;--card:#213545;--ok:#7fd3a6;--no:#ff9d91}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#15232f;--ink:#e8eef2;--card:#213545;--ok:#7fd3a6;--no:#ff9d91}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Poppins,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px}
+h1{font:400 3rem/1 'Instrument Serif',serif;margin:0 0 12px}
+.card{background:var(--card);border-radius:12px;padding:20px}
+button{display:block;width:100%;margin-top:10px;padding:14px;font:inherit;text-align:left;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:8px;cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+button.right,button.wrong{opacity:1;font-weight:700}
+.right{border-color:var(--ok);color:var(--ok)}.wrong{border-color:var(--no);color:var(--no)}
+.nav{display:flex;margin-top:24px}.nav button{width:56px;margin:0;padding:8px;text-align:center;font-size:1.5rem;border-radius:999px}.nav .fwd{margin-left:auto}details{margin-top:24px}h2{margin:0;font:400 2rem/1.1 'Instrument Serif',serif}summary{cursor:pointer;font-weight:700}
+</style></head><body><main>
+<h1>Judge’s Call</h1>
+<div class="card" id="game" aria-live="polite"></div>
+<details><summary>Cheat sheet: Category A vs. B</summary>
+<p><b>A: Igniting the Imagination through Storytelling.</b> Creative stories with emotional depth.<br><b>B: An American Mosaic.</b> American traditions, landscapes, people and events.</p>
+<p><b>Prose A:</b> one selection, with proof of publication and genre. No speeches.<br><b>Prose B:</b> one to four selections, with proof of genre. Speeches allowed, but not as the whole program.</p>
+<p><b>Poetry A:</b> one to six poems, with proof of publication and genre.<br><b>Poetry B:</b> one to six poems, with proof of genre only.</p>
+<p><b>All:</b> no self-written or AI-generated material and no plays. A writer can’t be used in both categories of the same event.</p></details>
+</main>
+<script>
+// [question, choices (first is correct), explanation]
+const Q=[
+["Prose A: a student reads from two different short stories. Is that allowed?",["No","Yes"],"Prose A uses a single selection. Prose B allows up to four."],
+["Prose B: a program has three stories and part of a speech. Is that allowed?",["Yes","No"],"Prose B allows one to four selections. A speech can be part of the program, but not all of it."],
+["Which category explores the American experience?",["Category B","Category A"],"B is “An American Mosaic.” A focuses on storytelling."],
+["Poetry: a performer jumps back and forth between three poems. What is this?",["Weaving, which is allowed","A mistake to mark down"],"Weaving is optional. The intro should say the program is woven, and the poems should sound distinct."],
+["Poetry: a performer uses a few song lyrics to move between two poems. Allowed?",["Yes, as a short transition","No, never"],"Lyrics not published as poetry may only be transitions, and the intro should say so."],
+["A student performs a poem they wrote. Allowed?",["No","Yes, in Category B"],"Self-written material is banned in every category."],
+["A student reads a monologue from a play in Prose. Allowed?",["No","Yes"],"Plays and monologues are not allowed in Prose."],
+["What must the introduction include?",["Titles and authors","The performer’s opinion of the author"],"The intro (or transitions) names the works and writers and prepares you to listen."],
+["The performer reads from a binder. Should you mark them down for that alone?",["No, it’s required","Yes, it should be memorized"],"Performers read from a manuscript or copies in a binder. Judge how well they use it."],
+["Two performers seem equally good. What do you do?",["Choose one to rank higher","Give them the same rank"],"Rank every contestant with no ties. Best is 1st."],
+["You think a selection breaks a category rule. What do you do?",["Tell the contest director","Disqualify them yourself"],"Judges may not disqualify contestants."],
+["Which comment helps a student most?",["“Your pause before the ending built suspense. Try slowing the opening.”","“Good job! I really liked it.”"],"Specific comments teach. Aim for 3 strengths, 3 things to work on, and explain why."],
+["Which category is all about storytelling?",["Category A","Category B"],"A is “Igniting the Imagination through Storytelling”: creative stories with emotional depth. B is “An American Mosaic”: American traditions, landscapes, people and events. Both Prose and Poetry have an A and a B."],
+["Poetry: which category requires proof that the poems were published?",["Category A","Category B"],"Poetry A needs proof of publication and genre. Poetry B needs proof of genre only. Both allow one to six poems."]];
+const g=document.getElementById('game');let order,i,score,opts,ans;
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function el(tag,text,parent=g){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+// teaching order: categories, prose, poetry, all events, ballot
+function start(){order=[2,12,0,1,6,13,3,4,5,7,8,9,10,11].map(n=>Q[n]);opts=order.map(x=>mix(x[1]));ans=[];i=0;show()}
+const total=()=>order.filter((x,n)=>ans[n]==x[1][0]).length;
+function go(step){i+=step;if(step<0)delete ans[i];show()}
+function show(){
+g.textContent='';score=total();
+if(i==order.length){el('h2',`You scored ${score} of ${order.length}`);el('p',score>11?'You’re ready to judge.':score>7?'Nearly there. Check the cheat sheet below.':'Read the cheat sheet below, then try again.');el('button','Play again').onclick=start;const nav=el('div','');nav.className='nav';const p=el('button','\u2190',nav);p.setAttribute('aria-label','Previous question');p.onclick=()=>go(-1);return}
+const [q,c,why]=order[i];
+const part=i<2?'Lesson 1: Categories A and B':i<5?'Lesson 2: Prose':i<8?'Lesson 3: Poetry':i<11?'Lesson 4: Rules for every round':'Lesson 5: Filling out ballots';
+el('h2',part);el('p',`Question ${i+1} of ${order.length} \u00b7 Score ${score}`);el('h3',q);
+const done=ans[i]!==undefined;
+opts[i].forEach(t=>{const b=el('button',t);
+if(!done){b.onclick=()=>{ans[i]=t;show()};return}
+b.disabled=true;
+if(t==c[0]){b.className='right';b.textContent+=' ✓'}else if(t==ans[i]){b.className='wrong';b.textContent+=' ✗'}});
+if(done)el('p',why);
+const nav=el('div','');nav.className='nav';
+if(i>0){const p=el('button','\u2190',nav);p.setAttribute('aria-label','Previous question');p.onclick=()=>go(-1)}
+const f=el('button','\u2192',nav);f.className='fwd';f.setAttribute('aria-label',done?'Next question':'Skip question');f.onclick=()=>go(1);
+}
+start();
+</script></body></html>
